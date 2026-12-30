@@ -100,3 +100,17 @@ The first output arrives at 0.25 seconds, so 0.10-second error was not measured.
 - [Waymo Open Dataset](https://waymo.com/open/)
 - [Waymo Open Dataset code and metrics](https://github.com/waymo-research/waymo-open-dataset)
 - [DiffusionDrive implementation](https://github.com/hustvl/DiffusionDrive)
+
+### 10. Follow-up: anchor noise and two-step DDIM
+
+Both variants trained for 50 epochs at batch size 32 on the same data and were evaluated on the same 479 frames. Augmentation used Gaussian noise with a standard deviation of 5 m per coordinate. The diffusion variant sampled training noise levels up to 5 m and ran two decoder passes with an intervening DDIM update at inference. Both used our baseline backbone and losses.
+
+| Inference | Min ADE (m) | Min FDE (m) | Best RFS | Epoch 50 RFS |
+|---|---:|---:|---:|---:|
+| Augmentation, clean anchors | 2.237 (33) | **5.692 (49)** | 7.4914 (33) | 7.3953 |
+| Augmentation, noisy anchors | **2.213 (44)** | 5.758 (44) | 7.5329 (31) | 7.4457 |
+| Two-step DDIM | 2.238 (45) | 5.817 (45) | **7.5729 (35)** | **7.4991** |
+
+Parentheses indicate epochs. ADE and FDE use the per-epoch validation logs, with one seed for noisy inference. Noisy RFS is averaged over three seeds. Clean RFS uses one evaluation. Each metric selects its best epoch independently.
+
+ADE and FDE measure similarity to logged driving. RFS scores the 3 s and 5 s endpoints against human-rated alternatives using longitudinal and lateral tolerances. A trajectory can match the logged drive more closely and score lower on RFS. Two-step DDIM improved best RFS by 0.0400 over noisy augmentation and by 0.0194 over the original noise-free baseline (7.5535).
